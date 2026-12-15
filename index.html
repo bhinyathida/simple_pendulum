@@ -1,0 +1,2177 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ลูกตุ้มนาฬิกาอย่างง่าย | Simple Pendulum</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Prompt (Thai/English UI) & JetBrains Mono (Monospace numbers) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --border-card: #E2E8F0;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --accent-blue: #2563EB;
+      --accent-dark: #1E3A8A;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Prompt', sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Custom Range Slider Styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #CBD5E1;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #2563EB;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #1D4ED8;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #2563EB;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+    }
+
+    /* Fullscreen Fallback (for iOS Safari & Google Sites iframes) */
+    .canvas-fullscreen-fallback {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      z-index: 9999 !important;
+      border-radius: 0 !important;
+      margin: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      background: #FFFFFF !important;
+    }
+
+    .canvas-fullscreen-fallback .canvas-wrapper {
+      flex: 1 1 auto !important;
+      height: auto !important;
+    }
+
+    /* Native Fullscreen Styling */
+    #simCard:fullscreen {
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      display: flex;
+      flex-direction: column;
+      background: #FFFFFF;
+    }
+
+    #simCard:fullscreen .canvas-wrapper {
+      flex: 1 1 auto;
+      height: auto;
+    }
+
+    /* Fraction formatting for Live Math */
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.1;
+    }
+    .math-frac > span:first-child {
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 4px 2px 4px;
+    }
+    .math-frac > span:last-child {
+      padding: 2px 4px 0 4px;
+    }
+    .math-sqrt {
+      display: inline-flex;
+      align-items: center;
+    }
+    .math-sqrt-radicand {
+      border-top: 1.5px solid currentColor;
+      padding-top: 2px;
+      padding-left: 2px;
+      padding-right: 3px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    /* Smooth scrollbar for lap list */
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: #F1F5F9;
+      border-radius: 4px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+      <!-- Title & Course Branding -->
+      <div class="flex-1 min-w-[220px]">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-600 text-white font-bold shadow-sm shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="12" cy="4" r="2"></circle>
+              <line x1="12" y1="6" x2="17" y2="17"></line>
+              <circle cx="17" cy="18" r="3" fill="currentColor"></circle>
+            </svg>
+          </span>
+          <h1 id="uiTitle" class="text-base sm:text-xl font-bold text-slate-900 leading-tight">
+            ลูกตุ้มนาฬิกาอย่างง่าย (Simple Pendulum)
+          </h1>
+        </div>
+        <p id="uiSubtitle" class="text-[11px] sm:text-xs text-slate-600 mt-1 leading-snug">
+          รายวิชา ฟิสิกส์ (การเคลื่อนที่แบบฮาร์มอนิกอย่างง่าย) | ผู้สอน: อิศรา โคตุทา | สาขาฟิสิกส์ประยุกต์ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยเทคโนโลยีราชมงคลอีสาน วิทยาเขตขอนแก่น
+        </p>
+      </div>
+
+      <!-- Action Buttons: Quiz Mode & Language Toggle -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnToggleQuiz" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          <span id="txtBtnQuiz">แบบทดสอบ (5 ข้อ)</span>
+        </button>
+
+        <button id="btnLangToggle" type="button" aria-label="Switch Language"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-semibold text-xs sm:text-sm transition">
+          <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>
+          </svg>
+          <span id="txtLangToggle">TH / EN</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4">
+
+    <!-- ==================== SIMULATION VIEW ==================== -->
+    <div id="simulationView" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- LEFT COLUMN (7 cols on lg): Simulation Canvas + Energy Graph + Live Math -->
+      <div class="lg:col-span-7 flex flex-col gap-4">
+
+        <!-- 1. Interactive Simulation Canvas Card -->
+        <section id="simCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <!-- Canvas Top Bar / Overlays Toggle -->
+          <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+              <!-- Force Vectors Checkbox -->
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-white px-2.5 py-1 rounded-lg border border-slate-200 hover:border-blue-400 transition">
+                <input id="chkVectors" type="checkbox" class="rounded text-blue-600 focus:ring-blue-500 w-4 h-4">
+                <span id="lblVectors" class="font-medium text-slate-700">เวกเตอร์แรง</span>
+              </label>
+
+              <!-- Sound Chime Checkbox -->
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-white px-2.5 py-1 rounded-lg border border-slate-200 hover:border-blue-400 transition">
+                <input id="chkSound" type="checkbox" class="rounded text-blue-600 focus:ring-blue-500 w-4 h-4">
+                <span id="lblSound" class="font-medium text-slate-700">เสียงผ่านจุดสมดุล</span>
+              </label>
+            </div>
+
+            <!-- Fullscreen Button -->
+            <button id="btnFullscreen" type="button"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium transition shadow-sm">
+              <svg id="iconFsEnter" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+              </svg>
+              <svg id="iconFsExit" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25"/>
+              </svg>
+              <span id="txtFullscreen">เต็มหน้าจอ</span>
+            </button>
+          </div>
+
+          <!-- Interactive Canvas Wrapper -->
+          <div id="canvasWrapper" class="canvas-wrapper relative w-full h-[360px] sm:h-[430px] bg-gradient-to-b from-slate-50 to-white select-none overflow-hidden">
+            <canvas id="pendulumCanvas" class="block w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+            <!-- On-Canvas HUD / Readout (Top-Left, never obscures swing) -->
+            <div id="canvasHud" class="pointer-events-none absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-sm border border-slate-200/90 rounded-xl px-3 py-2 shadow-sm text-xs sm:text-sm">
+              <div class="grid grid-cols-2 gap-x-4 gap-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="hudMassLbl" class="text-slate-500 font-medium">มวล (m):</span>
+                  <span id="hudMassVal" class="font-mono-num font-bold text-slate-900">1.00 kg</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span id="hudPeriodLbl" class="text-slate-500 font-medium">คาบ (T):</span>
+                  <span id="hudPeriodVal" class="font-mono-num font-bold text-blue-600">2.01 s</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span id="hudLenLbl" class="text-slate-500 font-medium">ความยาว (L):</span>
+                  <span id="hudLenVal" class="font-mono-num font-bold text-slate-900">1.00 m</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span id="hudFreqLbl" class="text-slate-500 font-medium">ความถี่ (f):</span>
+                  <span id="hudFreqVal" class="font-mono-num font-bold text-emerald-600">0.50 Hz</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- On-Canvas Virtual Stopwatch (Bottom-Right, max 3 laps) -->
+            <div id="canvasStopwatch" class="absolute bottom-2.5 right-2.5 w-[158px] sm:w-[195px] bg-white/92 backdrop-blur-sm border border-slate-300 rounded-xl p-2 shadow-md z-10">
+              <div class="flex items-center justify-between mb-1">
+                <span id="titleStopwatch" class="text-[10px] sm:text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                  <span class="w-1.5 h-3 rounded-full bg-rose-500"></span>
+                  <span>นาฬิกาจับเวลา</span>
+                </span>
+                <span id="swHint" class="text-[9px] sm:text-[10px] text-slate-500 font-medium">สูงสุด 3 รอบ</span>
+              </div>
+
+              <!-- Digital Time Display -->
+              <div class="bg-slate-900 text-emerald-400 rounded-lg py-1 px-2 text-center mb-1.5 shadow-inner">
+                <div id="swDisplay" class="font-mono-num text-sm sm:text-base font-bold tracking-wider">00:00.00</div>
+              </div>
+
+              <!-- Stopwatch Controls -->
+              <div class="grid grid-cols-3 gap-1">
+                <button id="btnSwStart" type="button"
+                  class="py-1 px-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[10px] sm:text-[11px] transition shadow-sm">
+                  เริ่ม
+                </button>
+                <button id="btnSwLap" type="button"
+                  class="py-1 px-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[10px] sm:text-[11px] transition shadow-sm disabled:opacity-40" disabled>
+                  รอบ
+                </button>
+                <button id="btnSwReset" type="button"
+                  class="py-1 px-1 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-semibold text-[10px] sm:text-[11px] transition">
+                  รีเซ็ต
+                </button>
+              </div>
+
+              <!-- Compact Laps List (Max 3 Laps) -->
+              <div id="swLapsBox" class="hidden border-t border-slate-200 mt-1.5 pt-1">
+                <div class="flex justify-between text-[9px] font-semibold text-slate-500 px-0.5 mb-0.5">
+                  <span id="lblLapCol1">รอบ</span>
+                  <span id="lblLapCol2">เวลา</span>
+                  <span id="lblLapCol3">T<sub>avg</sub></span>
+                </div>
+                <ul id="swLapList" class="divide-y divide-slate-100 text-[10px] font-mono-num"></ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Transport Controls Bar (Always visible even in Fullscreen) -->
+          <div class="px-3 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button id="btnPlayPause" type="button"
+                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-xs sm:text-sm shadow-sm transition min-w-[100px]">
+                <span id="iconPlay" class="hidden">▶</span>
+                <span id="iconPause">⏸</span>
+                <span id="txtPlayPause">หยุดชั่วคราว</span>
+              </button>
+
+              <button id="btnReset" type="button"
+                class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 active:bg-slate-200 border border-slate-300 text-slate-800 font-semibold text-xs sm:text-sm transition">
+                <span>↺</span>
+                <span id="txtReset">รีเซ็ต</span>
+              </button>
+            </div>
+
+            <!-- Slow Motion Toggle -->
+            <button id="btnSlowMo" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-medium text-xs sm:text-sm transition">
+              <span id="dotSlowMo" class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+              <span id="txtSlowMo">ภาพช้า (0.25x)</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Live Math & Nonlinear Comparison Card -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <h2 id="titleMath" class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2 mb-3">
+            <span class="w-2 h-5 rounded-full bg-blue-600"></span>
+            <span>การคำนวณคาบการแกว่ง</span>
+          </h2>
+
+          <!-- Live Equation Box -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 mb-3 overflow-x-auto">
+            <div class="flex flex-wrap items-center justify-center gap-2 text-sm sm:text-base text-slate-800 font-medium">
+              <span>T = 2&pi;</span>
+              <span class="math-sqrt">
+                <span>&radic;</span>
+                <span class="math-sqrt-radicand">
+                  <span class="math-frac">
+                    <span>L</span>
+                    <span>g</span>
+                  </span>
+                </span>
+              </span>
+              <span>= 2&pi;</span>
+              <span class="math-sqrt">
+                <span>&radic;</span>
+                <span class="math-sqrt-radicand">
+                  <span class="math-frac">
+                    <span id="mathSubL" class="font-mono-num text-blue-700">1.00</span>
+                    <span id="mathSubG" class="font-mono-num text-blue-700">9.81</span>
+                  </span>
+                </span>
+              </span>
+              <span>=</span>
+              <span id="mathResT" class="font-mono-num font-bold text-blue-700 text-base sm:text-lg">2.006 s</span>
+            </div>
+          </div>
+
+          <!-- Comparison Table: Small-Angle Approx vs Exact Nonlinear -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs sm:text-sm text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500">
+                  <th id="thModel" class="py-2 pr-2 font-semibold">แบบจำลองทางฟิสิกส์</th>
+                  <th id="thPeriod" class="py-2 px-2 font-semibold text-right">คาบ (T)</th>
+                  <th id="thFreq" class="py-2 pl-2 font-semibold text-right">ความถี่ (f)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr>
+                  <td id="tdApprox" class="py-2 pr-2 text-slate-700">การประมาณมุมเล็ก (Small-Angle Approx.)</td>
+                  <td id="valTApprox" class="py-2 px-2 font-mono-num font-semibold text-right text-slate-900">2.006 s</td>
+                  <td id="valFApprox" class="py-2 pl-2 font-mono-num text-right text-slate-700">0.498 Hz</td>
+                </tr>
+                <tr>
+                  <td id="tdExact" class="py-2 pr-2 text-slate-700">ค่าจริงไม่เชิงเส้น (Exact Nonlinear)</td>
+                  <td id="valTExact" class="py-2 px-2 font-mono-num font-semibold text-right text-blue-600">2.015 s</td>
+                  <td id="valFExact" class="py-2 pl-2 font-mono-num text-right text-blue-600">0.496 Hz</td>
+                </tr>
+                <tr class="bg-slate-50/80">
+                  <td id="tdError" class="py-2 pr-2 font-medium text-slate-700">ความคลาดเคลื่อนของการประมาณ (% Error)</td>
+                  <td colspan="2" class="py-2 pl-2 font-mono-num font-bold text-right">
+                    <span id="valError" class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">0.43%</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN (5 cols on lg): Variable Controls + Virtual Stopwatch -->
+      <div class="lg:col-span-5 flex flex-col gap-4">
+
+        <!-- 4. Variable Control Panel Card -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <h2 id="titleControls" class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2 mb-3.5">
+            <span class="w-2 h-5 rounded-full bg-indigo-600"></span>
+            <span>แผงควบคุมตัวแปรการทดลอง (Parameters)</span>
+          </h2>
+
+          <div class="space-y-4 text-xs sm:text-sm">
+            <!-- Length L -->
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label id="lblCtrlL" for="sliderL" class="font-medium text-slate-700">ความยาวเชือก (L)</label>
+                <span id="dispL" class="font-mono-num font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">1.00 m</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-target="sliderL" data-step="-0.05" class="btn-step w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-slate-700 flex items-center justify-center shrink-0">−</button>
+                <input id="sliderL" type="range" min="0.20" max="2.00" step="0.05" value="1.00">
+                <button type="button" data-target="sliderL" data-step="0.05" class="btn-step w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-slate-700 flex items-center justify-center shrink-0">+</button>
+              </div>
+            </div>
+
+            <!-- Mass m -->
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label id="lblCtrlM" for="sliderM" class="font-medium text-slate-700">มวลลูกตุ้ม (m)</label>
+                <span id="dispM" class="font-mono-num font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">1.00 kg</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-target="sliderM" data-step="-0.10" class="btn-step w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-slate-700 flex items-center justify-center shrink-0">−</button>
+                <input id="sliderM" type="range" min="0.10" max="5.00" step="0.10" value="1.00">
+                <button type="button" data-target="sliderM" data-step="0.10" class="btn-step w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-slate-700 flex items-center justify-center shrink-0">+</button>
+              </div>
+            </div>
+
+            <!-- Initial Angle theta_0 -->
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label id="lblCtrlTheta" for="sliderTheta" class="font-medium text-slate-700">มุมปล่อยเริ่มต้น (&theta;<sub>0</sub>)</label>
+                <span id="dispTheta" class="font-mono-num font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">15&deg;</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-target="sliderTheta" data-step="-1" class="btn-step w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-slate-700 flex items-center justify-center shrink-0">−</button>
+                <input id="sliderTheta" type="range" min="5" max="75" step="1" value="15">
+                <button type="button" data-target="sliderTheta" data-step="1" class="btn-step w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-slate-700 flex items-center justify-center shrink-0">+</button>
+              </div>
+            </div>
+
+            <!-- Gravity g + Planet Presets -->
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label id="lblCtrlG" for="sliderG" class="font-medium text-slate-700">ความเร่งโน้มถ่วง (g)</label>
+                <span id="dispG" class="font-mono-num font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">9.81 m/s&sup2;</span>
+              </div>
+              <div class="flex items-center gap-2 mb-2">
+                <button type="button" data-target="sliderG" data-step="-0.10" class="btn-step w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-slate-700 flex items-center justify-center shrink-0">−</button>
+                <input id="sliderG" type="range" min="1.00" max="25.00" step="0.01" value="9.81">
+                <button type="button" data-target="sliderG" data-step="0.10" class="btn-step w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-slate-700 flex items-center justify-center shrink-0">+</button>
+              </div>
+              <!-- Planet Preset Buttons -->
+              <div class="grid grid-cols-4 gap-1.5">
+                <button type="button" data-g="9.81" class="preset-g active px-2 py-1.5 rounded-lg border border-blue-600 bg-blue-600 text-white text-[11px] sm:text-xs font-medium transition text-center">
+                  <span class="planet-name" data-th="โลก" data-en="Earth">โลก</span>
+                </button>
+                <button type="button" data-g="1.62" class="preset-g px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] sm:text-xs font-medium transition text-center">
+                  <span class="planet-name" data-th="ดวงจันทร์" data-en="Moon">ดวงจันทร์</span>
+                </button>
+                <button type="button" data-g="3.71" class="preset-g px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] sm:text-xs font-medium transition text-center">
+                  <span class="planet-name" data-th="ดาวอังคาร" data-en="Mars">ดาวอังคาร</span>
+                </button>
+                <button type="button" data-g="24.79" class="preset-g px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] sm:text-xs font-medium transition text-center">
+                  <span class="planet-name" data-th="ดาวพฤหัสฯ" data-en="Jupiter">ดาวพฤหัสฯ</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Damping / Air Resistance -->
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label id="lblCtrlDamp" for="sliderDamp" class="font-medium text-slate-700">แรงต้านอากาศ (Damping)</label>
+                <span id="dispDamp" class="font-mono-num font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">0%</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-target="sliderDamp" data-step="-1" class="btn-step w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-slate-700 flex items-center justify-center shrink-0">−</button>
+                <input id="sliderDamp" type="range" min="0" max="10" step="1" value="0">
+                <button type="button" data-target="sliderDamp" data-step="1" class="btn-step w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-bold text-slate-700 flex items-center justify-center shrink-0">+</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ==================== INTERACTIVE QUIZ VIEW (Hidden by default) ==================== -->
+    <div id="quizView" class="hidden max-w-3xl mx-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- Quiz Header -->
+        <div class="bg-slate-900 text-white px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="quizHeaderTitle" class="text-base sm:text-lg font-bold">แบบทดสอบความเข้าใจ: ลูกตุ้มนาฬิกาอย่างง่าย</h2>
+            <p id="quizHeaderSub" class="text-xs text-slate-300 mt-0.5">สุ่มโจทย์และตัวเลือกใหม่ทุกครั้ง (ระดับ ม.ปลาย – ปริญญาตรี)</p>
+          </div>
+          <button id="btnCancelQuiz" type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+            <span>✕</span>
+            <span id="txtCancelQuiz">หยุดทำแบบทดสอบ / ยกเลิก</span>
+          </button>
+        </div>
+
+        <!-- Quiz Body: Active Question Container -->
+        <div id="quizActiveContainer" class="p-4 sm:p-6">
+          <!-- Progress Bar -->
+          <div class="mb-5">
+            <div class="flex justify-between items-center text-xs sm:text-sm font-semibold text-slate-600 mb-1.5">
+              <span id="quizProgressText">ข้อที่ 1 / 5</span>
+              <span id="quizTopicBadge" class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs">แนวคิดพื้นฐาน</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div id="quizProgressBar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 20%"></div>
+            </div>
+          </div>
+
+          <!-- Question Text -->
+          <div id="quizQuestionText" class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed mb-5">
+            <!-- Dynamically injected -->
+          </div>
+
+          <!-- 4 Multiple Choice Options -->
+          <div id="quizOptionsContainer" class="space-y-2.5 mb-6">
+            <!-- Dynamically injected -->
+          </div>
+
+          <!-- Navigation Buttons -->
+          <div class="flex items-center justify-between pt-3 border-t border-slate-200">
+            <button id="btnQuizPrev" type="button"
+              class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm disabled:opacity-40 transition">
+              &larr; <span id="txtQuizPrev">ข้อก่อนหน้า</span>
+            </button>
+
+            <button id="btnQuizNext" type="button"
+              class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-sm disabled:opacity-40 transition">
+              <span id="txtQuizNext">ข้อถัดไป</span> &rarr;
+            </button>
+          </div>
+        </div>
+
+        <!-- Quiz Result & Step-by-Step Solutions Container -->
+        <div id="quizResultContainer" class="hidden p-4 sm:p-6">
+          <!-- Score Summary Banner -->
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 text-center mb-6">
+            <div id="resultBadge" class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide mb-2 bg-emerald-100 text-emerald-800">
+              ผลการประเมิน
+            </div>
+            <div class="text-3xl sm:text-4xl font-extrabold text-slate-900 font-mono-num my-1">
+              <span id="resultScore">5</span> / 5
+            </div>
+            <p id="resultMessage" class="text-sm sm:text-base font-medium text-slate-700 mt-1">
+              ยอดเยี่ยมมาก! คุณเข้าใจหลักการของลูกตุ้มนาฬิกาอย่างง่ายเป็นอย่างดี
+            </p>
+
+            <div class="flex flex-wrap justify-center gap-3 mt-4">
+              <button id="btnRetakeQuiz" type="button"
+                class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition">
+                ↻ <span id="txtRetakeQuiz">ทำแบบทดสอบใหม่ (สุ่มโจทย์ใหม่)</span>
+              </button>
+              <button id="btnBackToSim" type="button"
+                class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-semibold text-xs sm:text-sm transition">
+                <span id="txtBackToSim">กลับสู่หน้าจำลองการทดลอง</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Detailed Step-by-Step Solutions -->
+          <h3 id="txtSolutionsTitle" class="text-base sm:text-lg font-bold text-slate-900 mb-3 flex items-center gap-2">
+            <span class="w-2 h-5 rounded-full bg-blue-600"></span>
+            <span>เฉลยและวิธีทำอย่างละเอียดทีละข้อ</span>
+          </h3>
+          <div id="solutionsList" class="space-y-4">
+            <!-- Dynamically injected -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ----------------------------------------------------------------------
+       * 1. BILINGUAL DICTIONARY (TH / EN)
+       * ---------------------------------------------------------------------- */
+      const i18n = {
+        th: {
+          title: 'ลูกตุ้มนาฬิกาอย่างง่าย (Simple Pendulum)',
+          subtitle: 'รายวิชา ฟิสิกส์ (การเคลื่อนที่แบบฮาร์มอนิกอย่างง่าย) | ผู้สอน: อิศรา โคตุทา | สาขาฟิสิกส์ประยุกต์ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยเทคโนโลยีราชมงคลอีสาน วิทยาเขตขอนแก่น',
+          btnQuiz: 'แบบทดสอบ (5 ข้อ)',
+          vectors: 'เวกเตอร์แรง',
+          sound: 'เสียงผ่านจุดสมดุล',
+          fsEnter: 'เต็มหน้าจอ',
+          fsExit: 'ออกจากเต็มหน้าจอ',
+          hudMass: 'มวล (m):',
+          hudLen: 'ความยาว (L):',
+          hudPeriod: 'คาบ (T):',
+          hudFreq: 'ความถี่ (f):',
+          dragHint: 'ลากเพื่อเปลี่ยนมุมเริ่มต้น',
+          canvasEnergyTitle: 'พลังงาน (J)',
+          play: 'เริ่ม (Start)',
+          pause: 'หยุดชั่วคราว',
+          reset: 'รีเซ็ต',
+          slowMo: 'ภาพช้า (0.25x)',
+          titleMath: 'การคำนวณคาบการแกว่ง',
+          thModel: 'แบบจำลองทางฟิสิกส์',
+          thPeriod: 'คาบ (T)',
+          thFreq: 'ความถี่ (f)',
+          tdApprox: 'การประมาณมุมเล็ก (Small-Angle Approx.)',
+          tdExact: 'ค่าจริงไม่เชิงเส้น (Exact Nonlinear)',
+          tdError: 'ความคลาดเคลื่อนของการประมาณ (% Error)',
+          titleControls: 'แผงควบคุมตัวแปรการทดลอง (Parameters)',
+          ctrlL: 'ความยาวเชือก (L)',
+          ctrlM: 'มวลลูกตุ้ม (m)',
+          ctrlTheta: 'มุมปล่อยเริ่มต้น (&theta;<sub>0</sub>)',
+          ctrlG: 'ความเร่งโน้มถ่วง (g)',
+          ctrlDamp: 'แรงต้านอากาศ (Damping)',
+          titleStopwatch: 'นาฬิกาจับเวลา',
+          swHint: 'สูงสุด 3 รอบ',
+          swStart: 'เริ่ม',
+          swStop: 'หยุด',
+          swLap: 'รอบ',
+          swReset: 'รีเซ็ต',
+          lapCol1: 'รอบ',
+          lapCol2: 'เวลา',
+          lapCol3: 'T<sub>avg</sub>',
+          // Quiz UI
+          quizHeaderTitle: 'แบบทดสอบความเข้าใจ: ลูกตุ้มนาฬิกาอย่างง่าย',
+          quizHeaderSub: 'สุ่มโจทย์และตัวเลือกใหม่ทุกครั้ง (ระดับ ม.ปลาย – ปริญญาตรี)',
+          cancelQuiz: 'หยุดทำแบบทดสอบ / ยกเลิก',
+          questionOf: (curr, total) => `ข้อที่ ${curr} / ${total}`,
+          quizPrev: 'ข้อก่อนหน้า',
+          quizNext: 'ข้อถัดไป',
+          quizSubmit: 'ส่งคำตอบและดูผลประเมิน',
+          resultBadge: 'ผลการประเมินความเข้าใจ',
+          retakeQuiz: 'ทำแบบทดสอบใหม่ (สุ่มโจทย์ใหม่)',
+          backToSim: 'กลับสู่หน้าจำลองการทดลอง',
+          solutionsTitle: 'เฉลยและวิธีทำอย่างละเอียดทีละข้อ',
+          yourAnswer: 'คำตอบของคุณ:',
+          correctAnswer: 'คำตอบที่ถูกต้อง:',
+          stepFormula: '1. สูตร/หลักการที่เลือกใช้:',
+          stepSub: '2. การแทนค่าและวิเคราะห์:',
+          stepAns: '3. สรุปคำตอบ:',
+          evalExcellent: 'ยอดเยี่ยมมาก! คุณมีความเข้าใจอย่างลึกซึ้งทั้งแนวคิดและการคำนวณเรื่องลูกตุ้มอย่างง่าย',
+          evalGood: 'ทำได้ดีมาก! คุณเข้าใจหลักการส่วนใหญ่แล้ว ลองทบทวนข้อที่พลาดด้านล่างเพิ่มเติม',
+          evalFair: 'พอใช้ได้ แนะนำให้ศึกษาเฉลยด้านล่างและลองปรับตัวแปรในหน้าจำลองเพื่อสังเกตผลลัพธ์',
+          evalNeedsWork: 'ควรทบทวนเพิ่มเติม ลองทดลองปรับความยาวเชือก มวล และค่า g ในหน้าจำลองแล้วกลับมาทดสอบใหม่นะครับ',
+          canvasEquilibrium: 'แนวสมดุล 0°'
+        },
+        en: {
+          title: 'Simple Pendulum Interactive Simulation',
+          subtitle: 'Course: Physics (Simple Harmonic Motion) | Instructor: Isara Kotutha | Applied Physics, Faculty of Engineering, RMUTI Khon Kaen Campus',
+          btnQuiz: 'Quiz (5 Questions)',
+          vectors: 'Force Vectors',
+          sound: 'Equilibrium Chime',
+          fsEnter: 'Full Screen',
+          fsExit: 'Exit Full Screen',
+          hudMass: 'Mass (m):',
+          hudLen: 'Length (L):',
+          hudPeriod: 'Period (T):',
+          hudFreq: 'Freq (f):',
+          dragHint: 'Drag to change angle',
+          canvasEnergyTitle: 'Energy (J)',
+          play: 'Start',
+          pause: 'Pause',
+          reset: 'Reset',
+          slowMo: 'Slow Motion (0.25x)',
+          titleMath: 'Period Calculation',
+          thModel: 'Physics Model',
+          thPeriod: 'Period (T)',
+          thFreq: 'Frequency (f)',
+          tdApprox: 'Small-Angle Approximation',
+          tdExact: 'Exact Nonlinear Model',
+          tdError: 'Approximation Error (% Error)',
+          titleControls: 'Experimental Parameters',
+          ctrlL: 'String Length (L)',
+          ctrlM: 'Bob Mass (m)',
+          ctrlTheta: 'Initial Angle (&theta;<sub>0</sub>)',
+          ctrlG: 'Gravity (g)',
+          ctrlDamp: 'Air Resistance (Damping)',
+          titleStopwatch: 'Stopwatch',
+          swHint: 'Max 3 laps',
+          swStart: 'Start',
+          swStop: 'Stop',
+          swLap: 'Lap',
+          swReset: 'Reset',
+          lapCol1: 'Lap',
+          lapCol2: 'Time',
+          lapCol3: 'T<sub>avg</sub>',
+          // Quiz UI
+          quizHeaderTitle: 'Conceptual & Analytical Quiz: Simple Pendulum',
+          quizHeaderSub: 'Randomized values and choices every attempt (High School – Undergraduate)',
+          cancelQuiz: 'Stop / Cancel Quiz',
+          questionOf: (curr, total) => `Question ${curr} / ${total}`,
+          quizPrev: 'Previous',
+          quizNext: 'Next',
+          quizSubmit: 'Submit & View Results',
+          resultBadge: 'Assessment Result',
+          retakeQuiz: 'Retake Quiz (New Random Questions)',
+          backToSim: 'Back to Simulation',
+          solutionsTitle: 'Detailed Step-by-Step Solutions',
+          yourAnswer: 'Your Answer:',
+          correctAnswer: 'Correct Answer:',
+          stepFormula: '1. Formula / Principle:',
+          stepSub: '2. Substitution & Analysis:',
+          stepAns: '3. Final Answer:',
+          evalExcellent: 'Excellent! You have a thorough conceptual and analytical mastery of the simple pendulum.',
+          evalGood: 'Great job! You understand most concepts. Review any missed questions below.',
+          evalFair: 'Fair effort. Review the detailed solutions below and experiment with the simulation parameters.',
+          evalNeedsWork: 'Needs review. Try adjusting length, mass, and gravity in the simulation and retake the quiz.',
+          canvasEquilibrium: 'Equilibrium 0°'
+        }
+      };
+
+      /* ----------------------------------------------------------------------
+       * 2. SIMULATION STATE & PHYSICS ENGINE (RK4 NONLINEAR ODE)
+       * ---------------------------------------------------------------------- */
+      const state = {
+        lang: 'th',
+        L: 1.00,          // String length (m)
+        m: 1.00,          // Mass (kg)
+        theta0Deg: 15,    // Initial release angle (degrees)
+        g: 9.81,          // Gravity (m/s^2)
+        dampingPct: 0,    // Damping slider 0..10%
+        theta: 15 * Math.PI / 180, // Current angle (rad)
+        omega: 0,         // Current angular velocity (rad/s)
+        isRunning: true,
+        slowMo: false,
+        showVectors: false,
+        soundEnabled: false,
+        isDragging: false,
+        isHoveringBob: false,
+        isFallbackFs: false,
+        initialTotalEnergy: 0,
+        currentEk: 0,
+        currentEp: 0,
+        currentEtot: 0
+      };
+
+      // AudioContext for subtle equilibrium chime
+      let audioCtx = null;
+      function playEquilibriumChime() {
+        if (!state.soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.14);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.15);
+        } catch (e) {}
+      }
+
+      // RK4 solver for nonlinear pendulum: d^2(theta)/dt^2 = -(g/L)*sin(theta) - b*omega
+      function stepRK4(theta, omega, L, g, b, dt) {
+        const accel = (th, om) => -(g / L) * Math.sin(th) - b * om;
+
+        const k1_th = omega;
+        const k1_om = accel(theta, omega);
+
+        const k2_th = omega + 0.5 * dt * k1_om;
+        const k2_om = accel(theta + 0.5 * dt * k1_th, k2_th);
+
+        const k3_th = omega + 0.5 * dt * k2_om;
+        const k3_om = accel(theta + 0.5 * dt * k2_th, k3_th);
+
+        const k4_th = omega + dt * k3_om;
+        const k4_om = accel(theta + dt * k3_th, k4_th);
+
+        return {
+          theta: theta + (dt / 6) * (k1_th + 2 * k2_th + 2 * k3_th + k4_th),
+          omega: omega + (dt / 6) * (k1_om + 2 * k2_om + 2 * k3_om + k4_om)
+        };
+      }
+
+      // Compute exact nonlinear period with damping: omega_d = sqrt(omega_0^2 - (b/2)^2)
+      function computeExactPeriod(L, g, theta0Rad, bCoeff = 0) {
+        const T0 = 2 * Math.PI * Math.sqrt(L / g);
+        const t2 = theta0Rad * theta0Rad;
+        const t4 = t2 * t2;
+        const t6 = t4 * t2;
+        const nonlinearFactor = 1 + (1 / 16) * t2 + (11 / 3072) * t4 + (173 / 737280) * t6;
+        const TNonlinear = T0 * nonlinearFactor;
+
+        if (bCoeff <= 0) return TNonlinear;
+
+        const omegaNonlinear = (2 * Math.PI) / TNonlinear;
+        const gamma = bCoeff / 2;
+        const disc = omegaNonlinear * omegaNonlinear - gamma * gamma;
+
+        if (disc <= 1e-6) return Infinity;
+
+        const omegaDamped = Math.sqrt(disc);
+        return (2 * Math.PI) / omegaDamped;
+      }
+
+      function resetPendulumState() {
+        const rad = (state.theta0Deg * Math.PI) / 180;
+        state.theta = rad;
+        state.omega = 0;
+        // Calculate initial total mechanical energy E_0 = m g L (1 - cos(theta0))
+        state.initialTotalEnergy = state.m * state.g * state.L * (1 - Math.cos(rad));
+        state.currentEk = 0;
+        state.currentEp = state.initialTotalEnergy;
+        state.currentEtot = state.initialTotalEnergy;
+        updateMathAndReadouts();
+      }
+
+      /* ----------------------------------------------------------------------
+       * 3. DOM REFERENCES & UI UPDATES
+       * ---------------------------------------------------------------------- */
+      const simCard = document.getElementById('simCard');
+      const canvasWrapper = document.getElementById('canvasWrapper');
+      const canvas = document.getElementById('pendulumCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const sliderL = document.getElementById('sliderL');
+      const sliderM = document.getElementById('sliderM');
+      const sliderTheta = document.getElementById('sliderTheta');
+      const sliderG = document.getElementById('sliderG');
+      const sliderDamp = document.getElementById('sliderDamp');
+
+      let pivotX = 0;
+      let pivotY = 40;
+      let pixelsPerMeter = 150;
+      let bobX = 0;
+      let bobY = 0;
+      let bobRadius = 20;
+
+      function updateMathAndReadouts() {
+        // Compute instantaneous amplitude from current mechanical energy so period updates dynamically as damping decays
+        const maxCos = Math.max(-1, Math.min(1, 1 - state.currentEtot / (state.m * state.g * state.L)));
+        const currentAmpRad = state.dampingPct > 0 ? Math.acos(maxCos) : (state.theta0Deg * Math.PI) / 180;
+        const bCoeff = state.dampingPct * 0.55;
+
+        const TApprox = 2 * Math.PI * Math.sqrt(state.L / state.g);
+        const fApprox = 1 / TApprox;
+        const TExact = computeExactPeriod(state.L, state.g, currentAmpRad, bCoeff);
+        const isOverdamped = !Number.isFinite(TExact);
+        const fExact = isOverdamped ? 0 : (1 / TExact);
+        const errPct = isOverdamped ? 100 : (Math.abs((TExact - TApprox) / TExact) * 100);
+
+        // Control labels
+        document.getElementById('dispL').textContent = `${state.L.toFixed(2)} m`;
+        document.getElementById('dispM').textContent = `${state.m.toFixed(2)} kg`;
+        document.getElementById('dispTheta').innerHTML = `${state.theta0Deg}&deg;`;
+        document.getElementById('dispG').innerHTML = `${state.g.toFixed(2)} m/s&sup2;`;
+        document.getElementById('dispDamp').textContent = `${state.dampingPct}%`;
+
+        // On-Canvas HUD Readouts (3 decimals so real-time damped & nonlinear shifts are clearly visible)
+        document.getElementById('hudMassVal').textContent = `${state.m.toFixed(2)} kg`;
+        document.getElementById('hudLenVal').textContent = `${state.L.toFixed(2)} m`;
+        document.getElementById('hudPeriodVal').textContent = isOverdamped ? '∞ s' : `${TExact.toFixed(3)} s`;
+        document.getElementById('hudFreqVal').textContent = `${fExact.toFixed(3)} Hz`;
+
+        // Live Math Box & Table
+        document.getElementById('mathSubL').textContent = state.L.toFixed(2);
+        document.getElementById('mathSubG').textContent = state.g.toFixed(2);
+        document.getElementById('mathResT').textContent = `${TApprox.toFixed(3)} s`;
+
+        document.getElementById('valTApprox').textContent = `${TApprox.toFixed(3)} s`;
+        document.getElementById('valFApprox').textContent = `${fApprox.toFixed(3)} Hz`;
+        document.getElementById('valTExact').textContent = isOverdamped ? 'Overdamped' : `${TExact.toFixed(3)} s`;
+        document.getElementById('valFExact').textContent = `${fExact.toFixed(3)} Hz`;
+
+        const errEl = document.getElementById('valError');
+        errEl.textContent = isOverdamped ? 'Overdamped' : `${errPct.toFixed(2)}%`;
+        if (!isOverdamped && errPct < 1.0) {
+          errEl.className = 'px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800';
+        } else if (!isOverdamped && errPct < 5.0) {
+          errEl.className = 'px-2 py-0.5 rounded-md bg-amber-100 text-amber-800';
+        } else {
+          errEl.className = 'px-2 py-0.5 rounded-md bg-rose-100 text-rose-800';
+        }
+      }
+
+      function updateEnergyValues() {
+        const m = state.m;
+        const g = state.g;
+        const L = state.L;
+        const v = L * state.omega;
+        const Ep = Math.max(0, m * g * L * (1 - Math.cos(state.theta)));
+        const Ek = Math.max(0, 0.5 * m * v * v);
+        const Etot = Ek + Ep;
+
+        state.currentEk = Ek;
+        state.currentEp = Ep;
+        state.currentEtot = Etot;
+      }
+
+      /* ----------------------------------------------------------------------
+       * 4. CANVAS RENDERING & DRAG-AND-DROP INTERACTION
+       * ---------------------------------------------------------------------- */
+      function resizeCanvas() {
+        const rect = canvasWrapper.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        renderCanvas();
+      }
+
+      function drawArrow(fromX, fromY, toX, toY, color, label, offsetX = 6, offsetY = 0) {
+        const dx = toX - fromX;
+        const dy = toY - fromY;
+        const len = Math.hypot(dx, dy);
+        if (len < 4) return;
+
+        const angle = Math.atan2(dy, dx);
+        const headLen = Math.min(10, len * 0.35);
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 2.4;
+
+        ctx.beginPath();
+        ctx.moveTo(fromX, fromY);
+        ctx.lineTo(toX, toY);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(toX, toY);
+        ctx.lineTo(toX - headLen * Math.cos(angle - Math.PI / 6), toY - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(toX - headLen * Math.cos(angle + Math.PI / 6), toY - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+
+        if (label) {
+          ctx.font = '600 12px "Prompt", sans-serif';
+          ctx.fillText(label, toX + offsetX, toY + offsetY);
+        }
+        ctx.restore();
+      }
+
+      // Draw contextual drag tooltip to the right of the bob when hovered or touched
+      function drawBobTooltip(x, y, radius) {
+        if (!state.isHoveringBob && !state.isDragging) return;
+        const text = i18n[state.lang].dragHint;
+        ctx.save();
+        ctx.font = '500 12px "Prompt", sans-serif';
+        const padX = 10;
+        const boxH = 26;
+        const boxW = ctx.measureText(text).width + padX * 2;
+        const rect = canvasWrapper.getBoundingClientRect();
+
+        // Position neatly to the right of the bob; clamp inside canvas edge if near right border
+        let boxX = x + radius + 10;
+        if (boxX + boxW > rect.width - 8) {
+          boxX = Math.max(8, x - radius - boxW - 10);
+        }
+        const boxY = y - boxH / 2;
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(boxX, boxY, boxW, boxH, 6);
+        } else {
+          ctx.rect(boxX, boxY, boxW, boxH);
+        }
+        ctx.fill();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, boxX + padX, y);
+        ctx.restore();
+      }
+
+      // Draw vertical mechanical energy bar chart in the bottom-left corner of Canvas with values above each bar
+      function drawOnCanvasEnergy(canvasH) {
+        const isSmall = canvasWrapper.getBoundingClientRect().width < 480;
+        const boxW = isSmall ? 136 : 162;
+        const boxH = isSmall ? 124 : 142;
+        const x = 10;
+        const y = canvasH - boxH - 10;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(x, y, boxW, boxH, 8);
+        } else {
+          ctx.rect(x, y, boxW, boxH);
+        }
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#1E293B';
+        ctx.font = '600 11px "Prompt", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(i18n[state.lang].canvasEnergyTitle, x + 9, y + 16);
+
+        const maxE = Math.max(state.initialTotalEnergy, state.currentEtot, 0.001);
+        const barMaxH = boxH - 58;
+        const baseY = y + boxH - 20;
+        const barW = isSmall ? 20 : 24;
+        const spacing = (boxW - barW * 3) / 4;
+
+        const bars = [
+          { label: 'Ek', val: state.currentEk, color: '#2563EB', bx: x + spacing },
+          { label: 'Ep', val: state.currentEp, color: '#F59E0B', bx: x + spacing * 2 + barW },
+          { label: 'Etot', val: state.currentEtot, color: '#10B981', bx: x + spacing * 3 + barW * 2 }
+        ];
+
+        // Baseline
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.beginPath();
+        ctx.moveTo(x + 8, baseY);
+        ctx.lineTo(x + boxW - 8, baseY);
+        ctx.stroke();
+
+        bars.forEach((b) => {
+          const h = Math.max(0, Math.min((b.val / maxE) * barMaxH, barMaxH));
+          ctx.fillStyle = b.color;
+          ctx.fillRect(b.bx, baseY - h, barW, h);
+
+          // Numeric value above each bar
+          ctx.fillStyle = '#0F172A';
+          ctx.font = '600 9.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(b.val.toFixed(2), b.bx + barW / 2, baseY - h - 4);
+
+          // Variable label below baseline
+          ctx.fillStyle = '#475569';
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.fillText(b.label, b.bx + barW / 2, baseY + 12);
+        });
+        ctx.restore();
+      }
+
+      function renderCanvas() {
+        const rect = canvasWrapper.getBoundingClientRect();
+        const W = rect.width;
+        const H = rect.height;
+
+        ctx.clearRect(0, 0, W, H);
+
+        // Calculate pivot and scale dynamically so L=2.0m always fits comfortably
+        pivotX = W * 0.5;
+        pivotY = Math.max(36, H * 0.11);
+        const maxAvailableH = H - pivotY - 40;
+        pixelsPerMeter = Math.max(70, maxAvailableH / 2.05);
+
+        // 1. Draw Ceiling Support Beam
+        ctx.save();
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(pivotX - 70, pivotY - 10, 140, 10);
+        // Hatching on support beam
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 1.5;
+        for (let x = pivotX - 64; x < pivotX + 66; x += 12) {
+          ctx.beginPath();
+          ctx.moveTo(x, pivotY - 10);
+          ctx.lineTo(x + 6, pivotY - 16);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 2. Draw Fine 1-Degree Protractor Scale at Pivot
+        const protR = Math.min(115, maxAvailableH * 0.42);
+        ctx.save();
+        ctx.translate(pivotX, pivotY);
+        ctx.beginPath();
+        ctx.arc(0, 0, protR, 0, Math.PI);
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.28)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Fine 1-degree ticks (-90 to +90):
+        // Every 10° = longest tick + degree number, every 5° = medium tick, every 1° = shortest tick
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let deg = -90; deg <= 90; deg += 1) {
+          const rad = (deg * Math.PI) / 180;
+          const is10 = deg % 10 === 0;
+          const is5 = deg % 5 === 0;
+          const tickLen = is10 ? 15 : (is5 ? 9 : 4.5);
+
+          const x1 = Math.sin(rad) * (protR - tickLen);
+          const y1 = Math.cos(rad) * (protR - tickLen);
+          const x2 = Math.sin(rad) * protR;
+          const y2 = Math.cos(rad) * protR;
+
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.strokeStyle = is10 ? '#334155' : (is5 ? '#64748B' : '#CBD5E1');
+          ctx.lineWidth = is10 ? 1.4 : (is5 ? 1.0 : 0.75);
+          ctx.stroke();
+
+          if (is10 && Math.abs(deg) <= 80) {
+            const tx = Math.sin(rad) * (protR + 13);
+            const ty = Math.cos(rad) * (protR + 13);
+            ctx.fillStyle = '#334155';
+            ctx.fillText(`${Math.abs(deg)}°`, tx, ty);
+          }
+        }
+        ctx.restore();
+
+        // 3. Red Dashed Vertical Equilibrium Line (0 deg)
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.65)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(pivotX, pivotY);
+        ctx.lineTo(pivotX, H - 18);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = '500 11px "Prompt", sans-serif';
+        ctx.fillStyle = '#EF4444';
+        ctx.textAlign = 'center';
+        ctx.fillText(i18n[state.lang].canvasEquilibrium, pivotX, H - 6);
+        ctx.restore();
+
+        // 4. Main Pendulum String & Bob
+        const lenPx = state.L * pixelsPerMeter;
+        bobX = pivotX + Math.sin(state.theta) * lenPx;
+        bobY = pivotY + Math.cos(state.theta) * lenPx;
+        bobRadius = 13 + Math.sqrt(state.m) * 6.5; // Visual size scales smoothly with mass
+
+        // Current Angle Arc Indicator
+        if (Math.abs(state.theta) > 0.01) {
+          ctx.save();
+          ctx.beginPath();
+          const arcR = Math.min(48, lenPx * 0.45);
+          if (state.theta > 0) {
+            ctx.arc(pivotX, pivotY, arcR, Math.PI / 2 - state.theta, Math.PI / 2);
+          } else {
+            ctx.arc(pivotX, pivotY, arcR, Math.PI / 2, Math.PI / 2 - state.theta);
+          }
+          ctx.strokeStyle = '#2563EB';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Live Angle text near pivot
+          const currDeg = (state.theta * 180) / Math.PI;
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#1E3A8A';
+          ctx.textAlign = state.theta >= 0 ? 'left' : 'right';
+          ctx.fillText(`${currDeg.toFixed(1)}°`, pivotX + (state.theta >= 0 ? 14 : -14), pivotY + arcR + 12);
+          ctx.restore();
+        }
+
+        // String
+        ctx.save();
+        ctx.strokeStyle = '#1E293B';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(pivotX, pivotY);
+        ctx.lineTo(bobX, bobY);
+        ctx.stroke();
+
+        // Pivot Pin
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#0F172A';
+        ctx.fill();
+
+        // Bob (3D-styled radial gradient)
+        const grad = ctx.createRadialGradient(
+          bobX - bobRadius * 0.3,
+          bobY - bobRadius * 0.3,
+          bobRadius * 0.15,
+          bobX,
+          bobY,
+          bobRadius
+        );
+        grad.addColorStop(0, '#60A5FA');
+        grad.addColorStop(0.65, '#2563EB');
+        grad.addColorStop(1, '#1E3A8A');
+
+        ctx.beginPath();
+        ctx.arc(bobX, bobY, bobRadius, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.25)';
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 4;
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#1E3A8A';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Mass label inside bob
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${state.m.toFixed(1)}kg`, bobX, bobY);
+        ctx.restore();
+
+        // 5. Force Vectors Overlay
+        if (state.showVectors) {
+          // Scale force length visually so it remains readable across all g and m values
+          const baseScale = Math.min(75, Math.max(38, (state.m * state.g) * 3.2));
+          const sinT = Math.sin(state.theta);
+          const cosT = Math.cos(state.theta);
+
+          // Gravity mg (straight down)
+          const mgY = bobY + baseScale;
+          drawArrow(bobX, bobY, bobX, mgY, '#EF4444', 'mg', 8, 4);
+
+          // Radial component mg cos(theta) (along string outward)
+          const radLen = baseScale * cosT;
+          const radX = bobX + sinT * radLen;
+          const radY = bobY + cosT * radLen;
+          drawArrow(bobX, bobY, radX, radY, '#F59E0B', 'mg cosθ', 6, 12);
+
+          // Tangential restoring component mg sin(theta) (perpendicular toward equilibrium)
+          const tanLen = baseScale * sinT;
+          const tanX = bobX - cosT * tanLen;
+          const tanY = bobY + sinT * tanLen;
+          drawArrow(bobX, bobY, tanX, tanY, '#10B981', 'mg sinθ', tanLen >= 0 ? -54 : 8, 4);
+
+          // Dashed projection lines
+          ctx.save();
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = 'rgba(100, 116, 139, 0.5)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(bobX, mgY);
+          ctx.lineTo(radX, radY);
+          ctx.moveTo(bobX, mgY);
+          ctx.lineTo(tanX, tanY);
+          ctx.stroke();
+          ctx.restore();
+
+          // Tension T (along string toward pivot, T = mg cos(theta) + m L omega^2)
+          const centripRatio = (state.L * state.omega * state.omega) / Math.max(0.5, state.g);
+          const tensionLen = baseScale * (cosT + centripRatio);
+          const tenX = bobX - sinT * tensionLen;
+          const tenY = bobY - cosT * tensionLen;
+          drawArrow(bobX, bobY, tenX, tenY, '#7C3AED', 'T', 8, -4);
+        }
+
+        // 6. On-Canvas Bottom-Left Vertical Energy Bar Chart & Bottom-Right SHM Comparison Plot
+        // 6. On-Canvas Bottom-Left Vertical Energy Bar Chart
+        drawOnCanvasEnergy(H);
+
+        // 7. Contextual Drag Tooltip (shown only when hovering/touching bob, positioned to its right)
+        drawBobTooltip(bobX, bobY, bobRadius);
+      }
+
+      // Pointer / Touch Drag Handlers on Canvas
+      function getPointerPos(evt) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      }
+
+      function onPointerDown(evt) {
+        const pos = getPointerPos(evt);
+        const dist = Math.hypot(pos.x - bobX, pos.y - bobY);
+        // Generous touch target radius
+        if (dist <= bobRadius + 24) {
+          state.isDragging = true;
+          state.isHoveringBob = true;
+          state.omega = 0;
+          if (evt.cancelable) evt.preventDefault();
+        }
+      }
+
+      function onPointerMove(evt) {
+        const pos = getPointerPos(evt);
+        const dist = Math.hypot(pos.x - bobX, pos.y - bobY);
+        state.isHoveringBob = dist <= bobRadius + 14;
+        canvas.style.cursor = state.isDragging ? 'grabbing' : (state.isHoveringBob ? 'grab' : 'default');
+
+        if (!state.isDragging) return;
+        if (evt.cancelable) evt.preventDefault();
+        const dx = pos.x - pivotX;
+        const dy = Math.max(10, pos.y - pivotY);
+        let angleRad = Math.atan2(dx, dy);
+
+        // Clamp between -75 deg and +75 deg
+        const maxRad = (75 * Math.PI) / 180;
+        angleRad = Math.max(-maxRad, Math.min(maxRad, angleRad));
+
+        state.theta = angleRad;
+        state.omega = 0;
+
+        // Sync initial angle slider to absolute degree value (minimum 5 deg for slider)
+        const absDeg = Math.max(5, Math.min(75, Math.round(Math.abs(angleRad * 180 / Math.PI))));
+        state.theta0Deg = absDeg;
+        sliderTheta.value = absDeg;
+        state.initialTotalEnergy = state.m * state.g * state.L * (1 - Math.cos(angleRad));
+
+        updateMathAndReadouts();
+        updateEnergyValues();
+        renderCanvas();
+      }
+
+      function onPointerUp() {
+        if (state.isDragging) {
+          state.isDragging = false;
+          canvas.style.cursor = state.isHoveringBob ? 'grab' : 'default';
+        }
+      }
+
+      canvas.addEventListener('mouseleave', () => {
+        state.isHoveringBob = false;
+      });
+
+      canvas.addEventListener('mousedown', onPointerDown);
+      window.addEventListener('mousemove', onPointerMove);
+      window.addEventListener('mouseup', onPointerUp);
+
+      canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+      window.addEventListener('touchmove', onPointerMove, { passive: false });
+      window.addEventListener('touchend', onPointerUp);
+
+      /* ----------------------------------------------------------------------
+       * 5. MAIN ANIMATION LOOP
+       * ---------------------------------------------------------------------- */
+      let lastTimestamp = null;
+
+      function animationLoop(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        let dt = (timestamp - lastTimestamp) / 1000;
+        lastTimestamp = timestamp;
+
+        // Clamp dt to prevent huge jumps when switching browser tabs
+        if (dt > 0.05) dt = 0.05;
+
+        if (state.isRunning && !state.isDragging) {
+          const timeScale = state.slowMo ? 0.25 : 1.0;
+          const totalDt = dt * timeScale;
+          // Sub-stepping for rock-solid RK4 accuracy
+          const subSteps = 4;
+          const subDt = totalDt / subSteps;
+          const bCoeff = state.dampingPct * 0.55; // Damping coefficient matched with period readout
+
+          for (let i = 0; i < subSteps; i++) {
+            const prevTheta = state.theta;
+            const res = stepRK4(state.theta, state.omega, state.L, state.g, bCoeff, subDt);
+            state.theta = res.theta;
+            state.omega = res.omega;
+
+            // Detect equilibrium crossing (sign change of theta)
+            if ((prevTheta < 0 && state.theta >= 0) || (prevTheta > 0 && state.theta <= 0)) {
+              if (Math.abs(state.omega) > 0.05) {
+                playEquilibriumChime();
+              }
+            }
+          }
+        }
+
+        updateEnergyValues();
+        if (state.dampingPct > 0) {
+          updateMathAndReadouts();
+        }
+        renderCanvas();
+        requestAnimationFrame(animationLoop);
+      }
+
+      /* ----------------------------------------------------------------------
+       * 6. CONTROLS, PRESETS & FULLSCREEN HANDLERS
+       * ---------------------------------------------------------------------- */
+      sliderL.addEventListener('input', () => {
+        state.L = parseFloat(sliderL.value);
+        state.initialTotalEnergy = state.m * state.g * state.L * (1 - Math.cos((state.theta0Deg * Math.PI) / 180));
+        updateMathAndReadouts();
+      });
+
+      sliderM.addEventListener('input', () => {
+        state.m = parseFloat(sliderM.value);
+        state.initialTotalEnergy = state.m * state.g * state.L * (1 - Math.cos((state.theta0Deg * Math.PI) / 180));
+        updateMathAndReadouts();
+      });
+
+      sliderTheta.addEventListener('input', () => {
+        state.theta0Deg = parseInt(sliderTheta.value, 10);
+        resetPendulumState();
+      });
+
+      sliderG.addEventListener('input', () => {
+        state.g = parseFloat(sliderG.value);
+        state.initialTotalEnergy = state.m * state.g * state.L * (1 - Math.cos((state.theta0Deg * Math.PI) / 180));
+        highlightPlanetPreset(state.g);
+        updateMathAndReadouts();
+      });
+
+      sliderDamp.addEventListener('input', () => {
+        state.dampingPct = parseInt(sliderDamp.value, 10);
+        updateMathAndReadouts();
+      });
+
+      // Fine-tuning +/- step buttons
+      document.querySelectorAll('.btn-step').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.dataset.target);
+          const step = parseFloat(btn.dataset.step);
+          const min = parseFloat(target.min);
+          const max = parseFloat(target.max);
+          let val = parseFloat(target.value) + step;
+          val = Math.max(min, Math.min(max, Math.round(val * 100) / 100));
+          target.value = val;
+          target.dispatchEvent(new Event('input'));
+        });
+      });
+
+      // Planet g Preset Buttons
+      const presetButtons = document.querySelectorAll('.preset-g');
+      function highlightPlanetPreset(gVal) {
+        presetButtons.forEach((btn) => {
+          const btnG = parseFloat(btn.dataset.g);
+          if (Math.abs(btnG - gVal) < 0.02) {
+            btn.className = 'preset-g active px-2 py-1.5 rounded-lg border border-blue-600 bg-blue-600 text-white text-[11px] sm:text-xs font-medium transition text-center';
+          } else {
+            btn.className = 'preset-g px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] sm:text-xs font-medium transition text-center';
+          }
+        });
+      }
+
+      presetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const gVal = parseFloat(btn.dataset.g);
+          sliderG.value = gVal;
+          sliderG.dispatchEvent(new Event('input'));
+        });
+      });
+
+      // Visual Overlay Checkboxes
+      document.getElementById('chkVectors').addEventListener('change', (e) => {
+        state.showVectors = e.target.checked;
+      });
+      document.getElementById('chkSound').addEventListener('change', (e) => {
+        state.soundEnabled = e.target.checked;
+      });
+
+      // Play / Pause / Reset / SlowMo
+      const btnPlayPause = document.getElementById('btnPlayPause');
+      function updatePlayPauseBtn() {
+        const dict = i18n[state.lang];
+        document.getElementById('iconPlay').classList.toggle('hidden', state.isRunning);
+        document.getElementById('iconPause').classList.toggle('hidden', !state.isRunning);
+        document.getElementById('txtPlayPause').textContent = state.isRunning ? dict.pause : dict.play;
+      }
+
+      btnPlayPause.addEventListener('click', () => {
+        state.isRunning = !state.isRunning;
+        updatePlayPauseBtn();
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        resetPendulumState();
+      });
+
+      const btnSlowMo = document.getElementById('btnSlowMo');
+      btnSlowMo.addEventListener('click', () => {
+        state.slowMo = !state.slowMo;
+        const dot = document.getElementById('dotSlowMo');
+        if (state.slowMo) {
+          btnSlowMo.classList.add('border-blue-600', 'bg-blue-50', 'text-blue-700');
+          dot.classList.replace('bg-slate-300', 'bg-blue-600');
+        } else {
+          btnSlowMo.classList.remove('border-blue-600', 'bg-blue-50', 'text-blue-700');
+          dot.classList.replace('bg-blue-600', 'bg-slate-300');
+        }
+      });
+
+      // Full Screen Toggle (Native Fullscreen API + CSS Viewport Fallback for iOS/iframes)
+      const btnFullscreen = document.getElementById('btnFullscreen');
+      function updateFullscreenUI(isFs) {
+        const dict = i18n[state.lang];
+        document.getElementById('iconFsEnter').classList.toggle('hidden', isFs);
+        document.getElementById('iconFsExit').classList.toggle('hidden', !isFs);
+        document.getElementById('txtFullscreen').textContent = isFs ? dict.fsExit : dict.fsEnter;
+        setTimeout(resizeCanvas, 50);
+      }
+
+      btnFullscreen.addEventListener('click', async () => {
+        const isNativeFs = !!document.fullscreenElement;
+        if (!isNativeFs && !state.isFallbackFs) {
+          if (simCard.requestFullscreen) {
+            try {
+              await simCard.requestFullscreen();
+              updateFullscreenUI(true);
+              return;
+            } catch (err) {
+              // Fallback if blocked by iframe policy
+            }
+          }
+          state.isFallbackFs = true;
+          simCard.classList.add('canvas-fullscreen-fallback');
+          updateFullscreenUI(true);
+        } else {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            try {
+              await document.exitFullscreen();
+            } catch (err) {}
+          }
+          state.isFallbackFs = false;
+          simCard.classList.remove('canvas-fullscreen-fallback');
+          updateFullscreenUI(false);
+        }
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        const isFs = !!document.fullscreenElement;
+        if (!isFs && !state.isFallbackFs) {
+          updateFullscreenUI(false);
+        }
+      });
+
+      /* ----------------------------------------------------------------------
+       * 7. VIRTUAL LAB STOPWATCH
+       * ---------------------------------------------------------------------- */
+      const sw = {
+        running: false,
+        elapsedMs: 0,
+        lastTick: 0,
+        timerId: null,
+        laps: []
+      };
+
+      function formatStopwatch(ms) {
+        const totalSec = ms / 1000;
+        const mins = Math.floor(totalSec / 60);
+        const secs = Math.floor(totalSec % 60);
+        const hundredths = Math.floor((ms % 1000) / 10);
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(hundredths).padStart(2, '0')}`;
+      }
+
+      const swDisplay = document.getElementById('swDisplay');
+      const btnSwStart = document.getElementById('btnSwStart');
+      const btnSwLap = document.getElementById('btnSwLap');
+      const btnSwReset = document.getElementById('btnSwReset');
+      const swLapsBox = document.getElementById('swLapsBox');
+      const swLapList = document.getElementById('swLapList');
+
+      function updateStopwatchButtons() {
+        const dict = i18n[state.lang];
+        btnSwStart.textContent = sw.running ? dict.swStop : dict.swStart;
+        btnSwStart.className = sw.running
+          ? 'py-1 px-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[10px] sm:text-[11px] transition shadow-sm'
+          : 'py-1 px-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[10px] sm:text-[11px] transition shadow-sm';
+        btnSwLap.disabled = !sw.running || sw.laps.length >= 3;
+      }
+
+      btnSwStart.addEventListener('click', () => {
+        if (!sw.running) {
+          sw.running = true;
+          sw.lastTick = performance.now();
+          sw.timerId = setInterval(() => {
+            const now = performance.now();
+            sw.elapsedMs += now - sw.lastTick;
+            sw.lastTick = now;
+            swDisplay.textContent = formatStopwatch(sw.elapsedMs);
+          }, 25);
+        } else {
+          sw.running = false;
+          clearInterval(sw.timerId);
+        }
+        updateStopwatchButtons();
+      });
+
+      btnSwLap.addEventListener('click', () => {
+        if (!sw.running || sw.laps.length >= 3) return;
+        const lapNum = sw.laps.length + 1;
+        const totalSec = sw.elapsedMs / 1000;
+        const avgT = totalSec / lapNum;
+        sw.laps.push({ lapNum, totalStr: formatStopwatch(sw.elapsedMs), avgT: avgT.toFixed(2) });
+
+        swLapsBox.classList.remove('hidden');
+        const li = document.createElement('li');
+        li.className = 'flex justify-between items-center py-0.5 px-0.5 text-slate-700';
+        li.innerHTML = `
+          <span class="font-semibold">#${lapNum}</span>
+          <span>${formatStopwatch(sw.elapsedMs)}</span>
+          <span class="font-bold text-blue-600">${avgT.toFixed(2)}s</span>
+        `;
+        swLapList.prepend(li);
+        updateStopwatchButtons();
+      });
+
+      btnSwReset.addEventListener('click', () => {
+        sw.running = false;
+        clearInterval(sw.timerId);
+        sw.elapsedMs = 0;
+        sw.laps = [];
+        swDisplay.textContent = '00:00.00';
+        swLapList.innerHTML = '';
+        swLapsBox.classList.add('hidden');
+        updateStopwatchButtons();
+      });
+
+      /* ----------------------------------------------------------------------
+       * 8. PROCEDURAL 5-QUESTION QUIZ ENGINE (BILINGUAL + DETAILED SOLUTIONS)
+       * ---------------------------------------------------------------------- */
+      const quizState = {
+        active: false,
+        questions: [],
+        currentIndex: 0,
+        userAnswers: [],
+        submitted: false
+      };
+
+      function shuffleArray(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      // Generate 5 distinct randomized questions covering High School -> Undergraduate levels
+      function generateQuizQuestions() {
+        const questions = [];
+
+        // --- Q1: Period calculation from Length L and gravity g ---
+        // Pick clean L values that yield neat square roots with g = 9.8 or 10 m/s^2
+        const q1Configs = [
+          { L: 0.4, g: 10, ratioText: '0.04', sqrtVal: 0.2, T: 1.26 },
+          { L: 0.9, g: 10, ratioText: '0.09', sqrtVal: 0.3, T: 1.88 },
+          { L: 1.6, g: 10, ratioText: '0.16', sqrtVal: 0.4, T: 2.51 },
+          { L: 2.5, g: 10, ratioText: '0.25', sqrtVal: 0.5, T: 3.14 }
+        ];
+        const c1 = q1Configs[Math.floor(Math.random() * q1Configs.length)];
+        const q1Wrong1 = +(c1.T * 0.5).toFixed(2);
+        const q1Wrong2 = +(c1.T * 2).toFixed(2);
+        const q1Wrong3 = +(2 * Math.PI * (c1.L / c1.g)).toFixed(2);
+
+        questions.push({
+          topic: { th: 'การคำนวณคาบ (Period)', en: 'Period Calculation' },
+          q: {
+            th: `ลูกตุ้มนาฬิกาอย่างง่ายมีความยาวเชือก ${c1.L.toFixed(1)} เมตร แกว่งด้วยมุมเล็กๆ ในบริเวณที่มีค่า g = ${c1.g} m/s² จงหาคาบการแกว่งของลูกตุ้มนี้ (กำหนด π ≈ 3.14)`,
+            en: `A simple pendulum of length ${c1.L.toFixed(1)} m oscillates with a small angle where g = ${c1.g} m/s². Calculate its period of oscillation (use π ≈ 3.14).`
+          },
+          options: shuffleArray([
+            { text: { th: `${c1.T.toFixed(2)} วินาที`, en: `${c1.T.toFixed(2)} s` }, isCorrect: true },
+            { text: { th: `${q1Wrong1.toFixed(2)} วินาที`, en: `${q1Wrong1.toFixed(2)} s` }, isCorrect: false },
+            { text: { th: `${q1Wrong2.toFixed(2)} วินาที`, en: `${q1Wrong2.toFixed(2)} s` }, isCorrect: false },
+            { text: { th: `${q1Wrong3.toFixed(2)} วินาที`, en: `${q1Wrong3.toFixed(2)} s` }, isCorrect: false }
+          ]),
+          solution: {
+            formula: {
+              th: 'T = 2π√(L / g)',
+              en: 'T = 2π√(L / g)'
+            },
+            sub: {
+              th: `แทนค่า L = ${c1.L.toFixed(1)} m และ g = ${c1.g} m/s² ลงในสมการ:\nT = 2 × 3.14 × √(${c1.L.toFixed(1)} / ${c1.g}) = 6.28 × √(${c1.ratioText}) = 6.28 × ${c1.sqrtVal}`,
+              en: `Substitute L = ${c1.L.toFixed(1)} m and g = ${c1.g} m/s²:\nT = 2 × 3.14 × √(${c1.L.toFixed(1)} / ${c1.g}) = 6.28 × √(${c1.ratioText}) = 6.28 × ${c1.sqrtVal}`
+            },
+            ans: {
+              th: `${c1.T.toFixed(2)} วินาที (s)`,
+              en: `${c1.T.toFixed(2)} seconds (s)`
+            }
+          }
+        });
+
+        // --- Q2: Mass Independence & Length Scaling (T proportional to sqrt(L)) ---
+        const scalePairs = [
+          { mMult: 2, lMult: 4, tMult: 2 },
+          { mMult: 3, lMult: 9, tMult: 3 },
+          { mMult: 4, lMult: 16, tMult: 4 }
+        ];
+        const c2 = scalePairs[Math.floor(Math.random() * scalePairs.length)];
+        const baseT2 = (Math.floor(Math.random() * 3) + 1) * 1.0; // 1.0, 2.0, or 3.0 s
+        const newT2 = baseT2 * c2.tMult;
+
+        questions.push({
+          topic: { th: 'ตัวแปรที่มีผลต่อคาบ', en: 'Parameter Scaling' },
+          q: {
+            th: `ลูกตุ้มอย่างง่ายชุดหนึ่งมีคาบการแกว่ง ${baseT2.toFixed(1)} วินาที หากเพิ่มมวลลูกตุ้มเป็น ${c2.mMult} เท่า และเพิ่มความยาวเชือกเป็น ${c2.lMult} เท่าของเดิม คาบการแกว่งใหม่จะเป็นเท่าใด`,
+            en: `A simple pendulum has a period of ${baseT2.toFixed(1)} s. If the bob mass is increased by ${c2.mMult} times and the string length is increased by ${c2.lMult} times, what is the new period?`
+          },
+          options: shuffleArray([
+            { text: { th: `${newT2.toFixed(1)} วินาที`, en: `${newT2.toFixed(1)} s` }, isCorrect: true },
+            { text: { th: `${(baseT2 * c2.lMult).toFixed(1)} วินาที`, en: `${(baseT2 * c2.lMult).toFixed(1)} s` }, isCorrect: false },
+            { text: { th: `${(baseT2 * c2.mMult * c2.tMult).toFixed(1)} วินาที`, en: `${(baseT2 * c2.mMult * c2.tMult).toFixed(1)} s` }, isCorrect: false },
+            { text: { th: `${baseT2.toFixed(1)} วินาที (เท่าเดิม)`, en: `${baseT2.toFixed(1)} s (unchanged)` }, isCorrect: false }
+          ]),
+          solution: {
+            formula: {
+              th: 'T = 2π√(L / g)  ⇒  T ∝ √L (ไม่ขึ้นกับมวล m)',
+              en: 'T = 2π√(L / g)  ⇒  T ∝ √L (independent of mass m)'
+            },
+            sub: {
+              th: `1) มวลที่เพิ่มขึ้น ${c2.mMult} เท่า ไม่มีผลต่อคาบการแกว่ง\n2) ความยาวเชือกเพิ่มขึ้น ${c2.lMult} เท่า ทำให้คาบเพิ่มขึ้น √${c2.lMult} = ${c2.tMult} เท่า\nดังนั้น T_ใหม่ = ${c2.tMult} × ${baseT2.toFixed(1)} s`,
+              en: `1) Increasing mass by ${c2.mMult}x has no effect on the period.\n2) Increasing length by ${c2.lMult}x scales the period by √${c2.lMult} = ${c2.tMult}x.\nThus, T_new = ${c2.tMult} × ${baseT2.toFixed(1)} s`
+            },
+            ans: {
+              th: `${newT2.toFixed(1)} วินาที (s)`,
+              en: `${newT2.toFixed(1)} seconds (s)`
+            }
+          }
+        });
+
+        // --- Q3: Planetary Gravity Effect (Moon / Mars / Jupiter) ---
+        const planets = [
+          {
+            nameTh: 'ดวงจันทร์ (g ≈ g_โลก / 6)',
+            nameEn: 'the Moon (g ≈ g_Earth / 6)',
+            factorTextTh: 'มากกว่าบนโลก √6 เท่า (ประมาณ 2.45 เท่า)',
+            factorTextEn: '√6 times longer than on Earth (approx. 2.45x)',
+            wrong1Th: 'น้อยกว่าบนโลก 6 เท่า',
+            wrong1En: '6 times shorter than on Earth',
+            wrong2Th: 'เท่ากับบนโลก เพราะความยาวเชือกเท่าเดิม',
+            wrong2En: 'Equal to Earth since string length is unchanged',
+            wrong3Th: 'มากกว่าบนโลก 6 เท่า',
+            wrong3En: '6 times longer than on Earth'
+          },
+          {
+            nameTh: 'ดาวพฤหัสบดี (g ≈ 2.5 เท่าของโลก)',
+            nameEn: 'Jupiter (g ≈ 2.5 times Earth gravity)',
+            factorTextTh: 'สั้นกว่าบนโลก (แกว่งเร็วขึ้น √2.5 เท่า)',
+            factorTextEn: 'Shorter than on Earth (swings √2.5 times faster)',
+            wrong1Th: 'ยาวกว่าบนโลก 2.5 เท่า',
+            wrong1En: '2.5 times longer than on Earth',
+            wrong2Th: 'เท่ากับบนโลก เพราะมวลลูกตุ้มไม่เปลี่ยน',
+            wrong2En: 'Equal to Earth because bob mass is constant',
+            wrong3Th: 'ยาวกว่าบนโลก √2.5 เท่า',
+            wrong3En: '√2.5 times longer than on Earth'
+          }
+        ];
+        const c3 = planets[Math.floor(Math.random() * planets.length)];
+
+        questions.push({
+          topic: { th: 'ผลของสนามโน้มถ่วง (Gravity)', en: 'Gravitational Field Effect' },
+          q: {
+            th: `หากนำนาฬิกาลูกตุ้มจากโลกไปตั้งไว้บน${c3.nameTh} โดยใช้ความยาวเชือกเท่าเดิม คาบการแกว่งจะเป็นอย่างไรเมื่อเทียบกับบนโลก`,
+            en: `If a pendulum clock is taken from Earth to ${c3.nameEn} with the same string length, how does its period compare to that on Earth?`
+          },
+          options: shuffleArray([
+            { text: { th: c3.factorTextTh, en: c3.factorTextEn }, isCorrect: true },
+            { text: { th: c3.wrong1Th, en: c3.wrong1En }, isCorrect: false },
+            { text: { th: c3.wrong2Th, en: c3.wrong2En }, isCorrect: false },
+            { text: { th: c3.wrong3Th, en: c3.wrong3En }, isCorrect: false }
+          ]),
+          solution: {
+            formula: {
+              th: 'T = 2π√(L / g)  ⇒  T ∝ 1 / √g',
+              en: 'T = 2π√(L / g)  ⇒  T ∝ 1 / √g'
+            },
+            sub: {
+              th: `เมื่อ L คงที่ คาบการแกว่ง T จะแปรผกผันกับรากที่สองของความเร่งโน้มถ่วง (1/√g)\nหาก g ลดลง คาบ T จะเพิ่มขึ้น (แกว่งช้าลง) และหาก g เพิ่มขึ้น คาบ T จะลดลง (แกว่งเร็วขึ้น)`,
+              en: `With constant L, period T is inversely proportional to √g.\nLower g yields a longer period (slower swing), whereas higher g yields a shorter period (faster swing).`
+            },
+            ans: {
+              th: c3.factorTextTh,
+              en: c3.factorTextEn
+            }
+          }
+        });
+
+        // --- Q4: Energy & Dynamics at Equilibrium vs Maximum Angle ---
+        const q4Modes = [
+          {
+            qTh: 'ขณะที่ลูกตุ้มกำลังแกว่งผ่าน "จุดต่ำสุด (จุดสมดุล θ = 0°)" ปริมาณทางฟิสิกส์ใดมีค่ามากที่สุด',
+            qEn: 'As a simple pendulum passes through its "lowest point (equilibrium θ = 0°)", which physical quantity reaches its maximum value?',
+            corrTh: 'พลังงานจลน์ (E_k) และอัตราเร็วเชิงเส้น (v)',
+            corrEn: 'Kinetic energy (E_k) and linear speed (v)',
+            w1Th: 'พลังงานศักย์โน้มถ่วง (E_p) และขนาดของแรงดึงกลับ',
+            w1En: 'Gravitational potential energy (E_p) and restoring force',
+            w2Th: 'ความเร่งเชิงมุม (α) และขนาดการกระจัดเชิงมุม (θ)',
+            w2En: 'Angular acceleration (α) and angular displacement (θ)',
+            w3Th: 'แรงดึงกลับแนวเส้นสัมผัส (mg sin θ)',
+            w3En: 'Tangential restoring force (mg sin θ)',
+            subTh: 'ที่จุดสมดุล (θ = 0°) ความสูง h = 0 ทำให้พลังงานศักย์โน้มถ่วง E_p = 0 พลังงานกลทั้งหมดจึงเปลี่ยนเป็นพลังงานจลน์ E_k สูงสุด และอัตราเร็ว v สูงสุด (ส่วนแรงดึงกลับ mg sin 0° = 0)',
+            subEn: 'At equilibrium (θ = 0°), height h = 0 so E_p = 0. All mechanical energy converts into maximum kinetic energy E_k and maximum speed v (while restoring force mg sin 0° = 0).'
+          },
+          {
+            qTh: 'ขณะที่ลูกตุ้มแกว่งไปถึง "ตำแหน่งสูงสุด (มุมกว้างสุด θ = θ_0)" ข้อใดกล่าวถูกต้อง',
+            qEn: 'When a simple pendulum reaches its "highest point (maximum angle θ = θ_0)", which statement is correct?',
+            corrTh: 'พลังงานศักย์โน้มถ่วงสูงสุด และขนาดของแรงดึงกลับ (mg sin θ_0) สูงสุด',
+            corrEn: 'Potential energy is maximum, and restoring force magnitude (mg sin θ_0) is maximum',
+            w1Th: 'พลังงานจลน์สูงสุด และแรงตึงเชือกมีค่าเท่ากับศูนย์เสมอ',
+            w1En: 'Kinetic energy is maximum, and string tension is always zero',
+            w2Th: 'ความเร่งเชิงมุมเป็นศูนย์ และอัตราเร็วสูงสุด',
+            w2En: 'Angular acceleration is zero, and speed is maximum',
+            w3Th: 'แรงตึงเชือก T มีค่ามากกว่าน้ำหนัก mg เสมอ',
+            w3En: 'String tension T is always greater than weight mg',
+            subTh: 'ที่มุมสูงสุด θ = θ_0 ลูกตุ้มหยุดนิ่งชั่วขณะ (v = 0, E_k = 0) ทำให้พลังงานศักย์ E_p สูงสุด และองค์ประกอบแรงดึงกลับ mg sin θ_0 มีค่ามากที่สุดเพื่อดึงลูกตุ้มกลับสู่จุดสมดุล',
+            subEn: 'At maximum angle θ = θ_0, the bob stops momentarily (v = 0, E_k = 0), maximizing potential energy E_p and the tangential restoring force mg sin θ_0.'
+          }
+        ];
+        const c4 = q4Modes[Math.floor(Math.random() * q4Modes.length)];
+
+        questions.push({
+          topic: { th: 'พลังงานและพลศาสตร์', en: 'Energy & Dynamics' },
+          q: { th: c4.qTh, en: c4.qEn },
+          options: shuffleArray([
+            { text: { th: c4.corrTh, en: c4.corrEn }, isCorrect: true },
+            { text: { th: c4.w1Th, en: c4.w1En }, isCorrect: false },
+            { text: { th: c4.w2Th, en: c4.w2En }, isCorrect: false },
+            { text: { th: c4.w3Th, en: c4.w3En }, isCorrect: false }
+          ]),
+          solution: {
+            formula: {
+              th: 'E_total = E_k + E_p = ½mv² + mgh และ F_restoring = -mg sin θ',
+              en: 'E_total = E_k + E_p = ½mv² + mgh and F_restoring = -mg sin θ'
+            },
+            sub: { th: c4.subTh, en: c4.subEn },
+            ans: { th: c4.corrTh, en: c4.corrEn }
+          }
+        });
+
+        // --- Q5: Finding String Length L or Frequency from Experimental 10-Oscillation Timing ---
+        const expConfigs = [
+          { nOsc: 10, totalTime: 20.0, T: 2.0, freq: 0.50, L: 1.00 },
+          { nOsc: 10, totalTime: 10.0, T: 1.0, freq: 1.00, L: 0.25 },
+          { nOsc: 20, totalTime: 30.0, T: 1.5, freq: 0.67, L: 0.56 }
+        ];
+        const c5 = expConfigs[Math.floor(Math.random() * expConfigs.length)];
+
+        questions.push({
+          topic: { th: 'การวิเคราะห์ผลการทดลอง', en: 'Experimental Analysis' },
+          q: {
+            th: `ในการทดลองจับเวลาการแกว่งของลูกตุ้มอย่างง่ายครบ ${c5.nOsc} รอบ ใช้เวลาทั้งหมด ${c5.totalTime.toFixed(1)} วินาที จงหาความถี่ของการแกว่งและความยาวเชือกโดยประมาณ (กำหนด g ≈ π² ≈ 9.87 m/s²)`,
+            en: `In an experiment, a simple pendulum completes ${c5.nOsc} full oscillations in ${c5.totalTime.toFixed(1)} s. Find its oscillation frequency and approximate string length (use g ≈ π² ≈ 9.87 m/s²).`
+          },
+          options: shuffleArray([
+            {
+              text: {
+                th: `f = ${c5.freq.toFixed(2)} Hz และ L ≈ ${c5.L.toFixed(2)} m`,
+                en: `f = ${c5.freq.toFixed(2)} Hz and L ≈ ${c5.L.toFixed(2)} m`
+              },
+              isCorrect: true
+            },
+            {
+              text: {
+                th: `f = ${c5.T.toFixed(2)} Hz และ L ≈ ${(c5.L * 2).toFixed(2)} m`,
+                en: `f = ${c5.T.toFixed(2)} Hz and L ≈ ${(c5.L * 2).toFixed(2)} m`
+              },
+              isCorrect: false
+            },
+            {
+              text: {
+                th: `f = ${c5.freq.toFixed(2)} Hz และ L ≈ ${(c5.L * 4).toFixed(2)} m`,
+                en: `f = ${c5.freq.toFixed(2)} Hz and L ≈ ${(c5.L * 4).toFixed(2)} m`
+              },
+              isCorrect: false
+            },
+            {
+              text: {
+                th: `f = ${(c5.freq / 2).toFixed(2)} Hz และ L ≈ ${(c5.L / 2).toFixed(2)} m`,
+                en: `f = ${(c5.freq / 2).toFixed(2)} Hz and L ≈ ${(c5.L / 2).toFixed(2)} m`
+              },
+              isCorrect: false
+            }
+          ]),
+          solution: {
+            formula: {
+              th: 'T = t / N ,  f = 1 / T  และ  L = gT² / (4π²)',
+              en: 'T = t / N ,  f = 1 / T  and  L = gT² / (4π²)'
+            },
+            sub: {
+              th: `1) คาบเฉลี่ย T = ${c5.totalTime.toFixed(1)} / ${c5.nOsc} = ${c5.T.toFixed(2)} s\n2) ความถี่ f = 1 / ${c5.T.toFixed(2)} = ${c5.freq.toFixed(2)} Hz\n3) เนื่องจาก g ≈ π² จะได้ L = (π² × ${c5.T.toFixed(2)}²) / (4π²) = ${c5.T.toFixed(2)}² / 4 = ${c5.L.toFixed(2)} m`,
+              en: `1) Average period T = ${c5.totalTime.toFixed(1)} / ${c5.nOsc} = ${c5.T.toFixed(2)} s\n2) Frequency f = 1 / ${c5.T.toFixed(2)} = ${c5.freq.toFixed(2)} Hz\n3) Since g ≈ π², L = (π² × ${c5.T.toFixed(2)}²) / (4π²) = ${c5.T.toFixed(2)}² / 4 = ${c5.L.toFixed(2)} m`
+            },
+            ans: {
+              th: `ความถี่ f = ${c5.freq.toFixed(2)} Hz และความยาวเชือก L ≈ ${c5.L.toFixed(2)} m`,
+              en: `Frequency f = ${c5.freq.toFixed(2)} Hz and string length L ≈ ${c5.L.toFixed(2)} m`
+            }
+          }
+        });
+
+        return questions;
+      }
+
+      const simulationView = document.getElementById('simulationView');
+      const quizView = document.getElementById('quizView');
+      const quizActiveContainer = document.getElementById('quizActiveContainer');
+      const quizResultContainer = document.getElementById('quizResultContainer');
+
+      function startNewQuiz() {
+        quizState.active = true;
+        quizState.questions = generateQuizQuestions();
+        quizState.currentIndex = 0;
+        quizState.userAnswers = new Array(5).fill(null);
+        quizState.submitted = false;
+
+        simulationView.classList.add('hidden');
+        quizView.classList.remove('hidden');
+        quizActiveContainer.classList.remove('hidden');
+        quizResultContainer.classList.add('hidden');
+
+        renderCurrentQuizQuestion();
+      }
+
+      function exitQuizToSimulation() {
+        quizState.active = false;
+        quizView.classList.add('hidden');
+        simulationView.classList.remove('hidden');
+        setTimeout(resizeCanvas, 30);
+      }
+
+      function renderCurrentQuizQuestion() {
+        const lang = state.lang;
+        const dict = i18n[lang];
+        const idx = quizState.currentIndex;
+        const qObj = quizState.questions[idx];
+
+        document.getElementById('quizProgressText').textContent = dict.questionOf(idx + 1, 5);
+        document.getElementById('quizTopicBadge').textContent = qObj.topic[lang];
+        document.getElementById('quizProgressBar').style.width = `${((idx + 1) / 5) * 100}%`;
+        document.getElementById('quizQuestionText').textContent = `${idx + 1}. ${qObj.q[lang]}`;
+
+        const optionsContainer = document.getElementById('quizOptionsContainer');
+        optionsContainer.innerHTML = '';
+
+        const letters = ['A', 'B', 'C', 'D'];
+        qObj.options.forEach((opt, optIdx) => {
+          const isSelected = quizState.userAnswers[idx] === optIdx;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isSelected
+            ? 'w-full text-left p-3.5 rounded-xl border-2 border-blue-600 bg-blue-50/80 text-slate-900 font-medium flex items-start gap-3 transition shadow-sm'
+            : 'w-full text-left p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-800 flex items-start gap-3 transition';
+
+          btn.innerHTML = `
+            <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
+              isSelected ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
+            }">${letters[optIdx]}</span>
+            <span class="text-sm sm:text-base pt-0.5">${opt.text[lang]}</span>
+          `;
+
+          btn.addEventListener('click', () => {
+            quizState.userAnswers[idx] = optIdx;
+            renderCurrentQuizQuestion();
+          });
+
+          optionsContainer.appendChild(btn);
+        });
+
+        const btnPrev = document.getElementById('btnQuizPrev');
+        const btnNext = document.getElementById('btnQuizNext');
+        const txtNext = document.getElementById('txtQuizNext');
+
+        btnPrev.disabled = idx === 0;
+        btnNext.disabled = quizState.userAnswers[idx] === null;
+        txtNext.textContent = idx === 4 ? dict.quizSubmit : dict.quizNext;
+      }
+
+      function renderQuizResults() {
+        quizState.submitted = true;
+        const lang = state.lang;
+        const dict = i18n[lang];
+
+        quizActiveContainer.classList.add('hidden');
+        quizResultContainer.classList.remove('hidden');
+
+        let score = 0;
+        quizState.questions.forEach((qObj, i) => {
+          const chosen = quizState.userAnswers[i];
+          if (chosen !== null && qObj.options[chosen] && qObj.options[chosen].isCorrect) {
+            score++;
+          }
+        });
+
+        document.getElementById('resultScore').textContent = score;
+        const msgEl = document.getElementById('resultMessage');
+        if (score === 5) msgEl.textContent = dict.evalExcellent;
+        else if (score >= 4) msgEl.textContent = dict.evalGood;
+        else if (score >= 3) msgEl.textContent = dict.evalFair;
+        else msgEl.textContent = dict.evalNeedsWork;
+
+        const solutionsList = document.getElementById('solutionsList');
+        solutionsList.innerHTML = '';
+
+        quizState.questions.forEach((qObj, i) => {
+          const chosenIdx = quizState.userAnswers[i];
+          const chosenOpt = chosenIdx !== null ? qObj.options[chosenIdx] : null;
+          const correctOpt = qObj.options.find((o) => o.isCorrect);
+          const isCorrect = chosenOpt && chosenOpt.isCorrect;
+
+          const card = document.createElement('div');
+          card.className = `rounded-xl border p-4 ${
+            isCorrect ? 'border-emerald-200 bg-emerald-50/30' : 'border-rose-200 bg-rose-50/30'
+          }`;
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <h4 class="font-bold text-slate-900 text-sm sm:text-base">${i + 1}. ${qObj.q[lang]}</h4>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold shrink-0 ${
+                isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+              }">
+                ${isCorrect ? '✓ 1/1' : '✕ 0/1'}
+              </span>
+            </div>
+
+            <div class="text-xs sm:text-sm space-y-1 mb-3">
+              <div class="${isCorrect ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-semibold'}">
+                ${dict.yourAnswer} ${chosenOpt ? chosenOpt.text[lang] : '-'}
+              </div>
+              ${
+                !isCorrect
+                  ? `<div class="text-emerald-700 font-semibold">${dict.correctAnswer} ${correctOpt.text[lang]}</div>`
+                  : ''
+              }
+            </div>
+
+            <div class="bg-white rounded-lg border border-slate-200 p-3 text-xs sm:text-sm text-slate-700 space-y-2">
+              <div>
+                <span class="font-bold text-blue-700">${dict.stepFormula}</span>
+                <span class="font-mono-num font-semibold ml-1">${qObj.solution.formula[lang]}</span>
+              </div>
+              <div>
+                <div class="font-bold text-slate-800">${dict.stepSub}</div>
+                <pre class="whitespace-pre-wrap font-sans text-slate-600 mt-0.5 leading-relaxed">${qObj.solution.sub[lang]}</pre>
+              </div>
+              <div class="pt-1 border-t border-slate-100">
+                <span class="font-bold text-emerald-700">${dict.stepAns}</span>
+                <span class="font-semibold text-slate-900 ml-1">${qObj.solution.ans[lang]}</span>
+              </div>
+            </div>
+          `;
+          solutionsList.appendChild(card);
+        });
+      }
+
+      document.getElementById('btnToggleQuiz').addEventListener('click', startNewQuiz);
+      document.getElementById('btnCancelQuiz').addEventListener('click', exitQuizToSimulation);
+      document.getElementById('btnBackToSim').addEventListener('click', exitQuizToSimulation);
+      document.getElementById('btnRetakeQuiz').addEventListener('click', startNewQuiz);
+
+      document.getElementById('btnQuizPrev').addEventListener('click', () => {
+        if (quizState.currentIndex > 0) {
+          quizState.currentIndex--;
+          renderCurrentQuizQuestion();
+        }
+      });
+
+      document.getElementById('btnQuizNext').addEventListener('click', () => {
+        if (quizState.userAnswers[quizState.currentIndex] === null) return;
+        if (quizState.currentIndex < 4) {
+          quizState.currentIndex++;
+          renderCurrentQuizQuestion();
+        } else {
+          renderQuizResults();
+        }
+      });
+
+      /* ----------------------------------------------------------------------
+       * 9. LANGUAGE SWITCHER (TH <-> EN)
+       * ---------------------------------------------------------------------- */
+      function applyLanguage() {
+        const lang = state.lang;
+        const dict = i18n[lang];
+
+        document.documentElement.lang = lang;
+        document.getElementById('uiTitle').textContent = dict.title;
+        document.getElementById('uiSubtitle').textContent = dict.subtitle;
+        document.getElementById('txtBtnQuiz').textContent = dict.btnQuiz;
+        document.getElementById('txtLangToggle').textContent = lang === 'th' ? 'TH / EN' : 'EN / TH';
+
+        // Overlays & Fullscreen
+        document.getElementById('lblVectors').textContent = dict.vectors;
+        document.getElementById('lblSound').textContent = dict.sound;
+        const isFs = !!document.fullscreenElement || state.isFallbackFs;
+        document.getElementById('txtFullscreen').textContent = isFs ? dict.fsExit : dict.fsEnter;
+
+        // HUD
+        document.getElementById('hudMassLbl').textContent = dict.hudMass;
+        document.getElementById('hudLenLbl').textContent = dict.hudLen;
+        document.getElementById('hudPeriodLbl').textContent = dict.hudPeriod;
+        document.getElementById('hudFreqLbl').textContent = dict.hudFreq;
+
+        // Transport
+        updatePlayPauseBtn();
+        document.getElementById('txtReset').textContent = dict.reset;
+        document.getElementById('txtSlowMo').textContent = dict.slowMo;
+
+        // Math
+        document.querySelector('#titleMath span:last-child').textContent = dict.titleMath;
+        document.getElementById('thModel').textContent = dict.thModel;
+        document.getElementById('thPeriod').textContent = dict.thPeriod;
+        document.getElementById('thFreq').textContent = dict.thFreq;
+        document.getElementById('tdApprox').textContent = dict.tdApprox;
+        document.getElementById('tdExact').textContent = dict.tdExact;
+        document.getElementById('tdError').textContent = dict.tdError;
+
+        // Controls
+        document.querySelector('#titleControls span:last-child').textContent = dict.titleControls;
+        document.getElementById('lblCtrlL').textContent = dict.ctrlL;
+        document.getElementById('lblCtrlM').textContent = dict.ctrlM;
+        document.getElementById('lblCtrlTheta').innerHTML = dict.ctrlTheta;
+        document.getElementById('lblCtrlG').textContent = dict.ctrlG;
+        document.getElementById('lblCtrlDamp').textContent = dict.ctrlDamp;
+
+        document.querySelectorAll('.planet-name').forEach((el) => {
+          el.textContent = el.dataset[lang];
+        });
+
+        // Stopwatch
+        document.querySelector('#titleStopwatch span:last-child').textContent = dict.titleStopwatch;
+        document.getElementById('swHint').textContent = dict.swHint;
+        updateStopwatchButtons();
+        document.getElementById('btnSwLap').textContent = dict.swLap;
+        document.getElementById('btnSwReset').textContent = dict.swReset;
+        document.getElementById('lblLapCol1').textContent = dict.lapCol1;
+        document.getElementById('lblLapCol2').textContent = dict.lapCol2;
+        document.getElementById('lblLapCol3').innerHTML = dict.lapCol3;
+
+        // Quiz Strings
+        document.getElementById('quizHeaderTitle').textContent = dict.quizHeaderTitle;
+        document.getElementById('quizHeaderSub').textContent = dict.quizHeaderSub;
+        document.getElementById('txtCancelQuiz').textContent = dict.cancelQuiz;
+        document.getElementById('txtQuizPrev').textContent = dict.quizPrev;
+        document.getElementById('resultBadge').textContent = dict.resultBadge;
+        document.getElementById('txtRetakeQuiz').textContent = dict.retakeQuiz;
+        document.getElementById('txtBackToSim').textContent = dict.backToSim;
+        document.getElementById('txtSolutionsTitle').textContent = dict.solutionsTitle;
+
+        if (quizState.active) {
+          if (quizState.submitted) {
+            renderQuizResults();
+          } else {
+            renderCurrentQuizQuestion();
+          }
+        }
+      }
+
+      document.getElementById('btnLangToggle').addEventListener('click', () => {
+        state.lang = state.lang === 'th' ? 'en' : 'th';
+        applyLanguage();
+      });
+
+      /* ----------------------------------------------------------------------
+       * 10. INITIALIZATION ON WINDOW LOAD
+       * ---------------------------------------------------------------------- */
+      window.addEventListener('resize', resizeCanvas);
+
+      window.onload = function () {
+        resizeCanvas();
+        resetPendulumState();
+        applyLanguage();
+        requestAnimationFrame(animationLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
