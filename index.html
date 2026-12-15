@@ -341,7 +341,7 @@
         <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
           <h2 id="titleMath" class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2 mb-3">
             <span class="w-2 h-5 rounded-full bg-blue-600"></span>
-            <span>การคำนวณคาบการแกว่ง</span>
+            <span>สมการและการเปรียบเทียบคาบการแกว่ง (Period Analysis)</span>
           </h2>
 
           <!-- Live Equation Box -->
@@ -621,7 +621,7 @@
           pause: 'หยุดชั่วคราว',
           reset: 'รีเซ็ต',
           slowMo: 'ภาพช้า (0.25x)',
-          titleMath: 'การคำนวณคาบการแกว่ง',
+          titleMath: 'สมการและการเปรียบเทียบคาบการแกว่ง (Period Analysis)',
           thModel: 'แบบจำลองทางฟิสิกส์',
           thPeriod: 'คาบ (T)',
           thFreq: 'ความถี่ (f)',
@@ -684,7 +684,7 @@
           pause: 'Pause',
           reset: 'Reset',
           slowMo: 'Slow Motion (0.25x)',
-          titleMath: 'Period Calculation',
+          titleMath: 'Period Equation & Nonlinear Comparison',
           thModel: 'Physics Model',
           thPeriod: 'Period (T)',
           thFreq: 'Frequency (f)',
@@ -957,28 +957,22 @@
         ctx.fill();
 
         if (label) {
-          ctx.font = '600 12px "Prompt", sans-serif';
+          ctx.font = '600 11px "JetBrains Mono", monospace';
           ctx.fillText(label, toX + offsetX, toY + offsetY);
         }
         ctx.restore();
       }
 
-      // Draw contextual drag tooltip to the right of the bob when hovered or touched
-      function drawBobTooltip(x, y, radius) {
+      // Draw contextual tooltip to the right of the bob only when hovering or touching it
+      function drawBobTooltip(x, y, r) {
         if (!state.isHoveringBob && !state.isDragging) return;
         const text = i18n[state.lang].dragHint;
         ctx.save();
-        ctx.font = '500 12px "Prompt", sans-serif';
-        const padX = 10;
-        const boxH = 26;
+        ctx.font = '500 11px "Prompt", sans-serif';
+        const padX = 9;
         const boxW = ctx.measureText(text).width + padX * 2;
-        const rect = canvasWrapper.getBoundingClientRect();
-
-        // Position neatly to the right of the bob; clamp inside canvas edge if near right border
-        let boxX = x + radius + 10;
-        if (boxX + boxW > rect.width - 8) {
-          boxX = Math.max(8, x - radius - boxW - 10);
-        }
+        const boxH = 24;
+        const boxX = x + r + 10;
         const boxY = y - boxH / 2;
 
         ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
@@ -997,10 +991,10 @@
         ctx.restore();
       }
 
-      // Draw vertical mechanical energy bar chart in the bottom-left corner of Canvas with values above each bar
+      // Draw vertical mechanical energy bar chart in the bottom-left corner of Canvas with values & units above each bar
       function drawOnCanvasEnergy(canvasH) {
         const isSmall = canvasWrapper.getBoundingClientRect().width < 480;
-        const boxW = isSmall ? 136 : 162;
+        const boxW = isSmall ? 156 : 186;
         const boxH = isSmall ? 124 : 142;
         const x = 10;
         const y = canvasH - boxH - 10;
@@ -1024,11 +1018,18 @@
         ctx.textBaseline = 'alphabetic';
         ctx.fillText(i18n[state.lang].canvasEnergyTitle, x + 9, y + 16);
 
-        const maxE = Math.max(state.initialTotalEnergy, state.currentEtot, 0.001);
+        const maxE = Math.max(state.initialTotalEnergy, state.currentEtot, 0.0001);
         const barMaxH = boxH - 58;
         const baseY = y + boxH - 20;
         const barW = isSmall ? 20 : 24;
         const spacing = (boxW - barW * 3) / 4;
+
+        const formatEnergyLabel = (valJ) => {
+          if (valJ < 0.01) {
+            return `${(valJ * 1000).toFixed(1)}mJ`;
+          }
+          return `${valJ.toFixed(2)}J`;
+        };
 
         const bars = [
           { label: 'Ek', val: state.currentEk, color: '#2563EB', bx: x + spacing },
@@ -1048,11 +1049,11 @@
           ctx.fillStyle = b.color;
           ctx.fillRect(b.bx, baseY - h, barW, h);
 
-          // Numeric value above each bar
+          // Numeric value with unit (J or mJ) above each bar
           ctx.fillStyle = '#0F172A';
-          ctx.font = '600 9.5px "JetBrains Mono", monospace';
+          ctx.font = isSmall ? '600 8.5px "JetBrains Mono", monospace' : '600 9.5px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
-          ctx.fillText(b.val.toFixed(2), b.bx + barW / 2, baseY - h - 4);
+          ctx.fillText(formatEnergyLabel(b.val), b.bx + barW / 2, baseY - h - 4);
 
           // Variable label below baseline
           ctx.fillStyle = '#475569';
